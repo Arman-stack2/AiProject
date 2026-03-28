@@ -28,17 +28,19 @@ const DonutChart = ({ data, centerLabel, centerValue }: DonutChartProps) => {
             ))}
           </Pie>
           <Tooltip
-            formatter={(value: number) => formatCurrency(value)}
-            contentStyle={{
-              backgroundColor: 'hsl(228 18% 14%)',
-              border: '1px solid hsl(228 14% 22%)',
-              borderRadius: '8px',
-              color: 'hsl(210 20% 95%)',
-              fontSize: '12px',
-              boxShadow: '0 4px 20px rgba(0,0,0,0.4)',
+            content={({ active, payload }) => {
+              if (!active || !payload?.length) return null;
+              const { name, value, color } = payload[0].payload;
+              return (
+                <div className="rounded-lg border border-border/60 px-3 py-2 shadow-lg" style={{ backgroundColor: 'hsl(228 18% 14%)' }}>
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-sm shrink-0" style={{ backgroundColor: color }} />
+                    <span className="text-xs text-foreground font-medium">{name}</span>
+                  </div>
+                  <p className="text-sm font-semibold text-foreground mt-1 pl-5">{formatCurrency(value)}</p>
+                </div>
+              );
             }}
-            itemStyle={{ color: 'hsl(210 20% 90%)' }}
-            cursor={{ fill: 'hsl(160 100% 39% / 0.1)' }}
           />
         </PieChart>
       </ResponsiveContainer>

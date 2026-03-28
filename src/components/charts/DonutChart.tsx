@@ -30,12 +30,15 @@ const DonutChart = ({ data, centerLabel, centerValue }: DonutChartProps) => {
           <Tooltip
             formatter={(value: number) => formatCurrency(value)}
             contentStyle={{
-              backgroundColor: 'hsl(228 18% 12%)',
-              border: '1px solid hsl(228 14% 20%)',
+              backgroundColor: 'hsl(228 18% 14%)',
+              border: '1px solid hsl(228 14% 22%)',
               borderRadius: '8px',
               color: 'hsl(210 20% 95%)',
               fontSize: '12px',
+              boxShadow: '0 4px 20px rgba(0,0,0,0.4)',
             }}
+            itemStyle={{ color: 'hsl(210 20% 90%)' }}
+            cursor={{ fill: 'hsl(160 100% 39% / 0.1)' }}
           />
         </PieChart>
       </ResponsiveContainer>

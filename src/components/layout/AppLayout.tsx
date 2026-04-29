@@ -1,10 +1,16 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Menu, Bell } from 'lucide-react';
 import AppSidebar from './AppSidebar';
+import { useExpenseStore } from '@/store/useExpenseStore';
 
 const AppLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const fetchData = useExpenseStore(state => state.fetchData);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">

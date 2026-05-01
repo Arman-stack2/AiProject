@@ -1,7 +1,9 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { v4: uuidv4 } = require('uuid');
 const path = require('path');
+const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 const app = express();
 app.use(cors());
@@ -77,11 +79,51 @@ app.put('/api/budget/:category', (req, res) => {
   res.json({ success: true, budgetLimits });
 });
 
+// AI Chatbot endpoint using Gemini
+app.post('/api/chat', async (req, res) => {
+  try {
+    const { message, context } = req.body;
+    
+    // Check if API key is configured
+    if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === 'paste_your_free_api_key_here') {
+      return res.status(500).json({ 
+        error: 'Please configure your GEMINI_API_KEY in the backend/.env file.' 
+      });
+    }
+
+    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+
+    const prompt = `
+You are a helpful, friendly, and expert financial AI Budget Advisor.
+The user is asking you for financial advice. Keep responses concise, use emojis, and format clearly with bullet points if needed.
+
+Here is the user's financial context:
+- Monthly Income: ₹${context.monthlyIncome}
+- Total Spent This Month: ₹${context.totalSpent}
+- Total Budgeted Limits: ₹${context.totalBudget}
+
+Here is the user's message:
+"${message}"
+
+Please provide a helpful and personalized response.
+`;
+
+    const result = await model.generateContent(prompt);
+    const responseText = result.response.text();
+    
+    res.json({ reply: responseText });
+  } catch (error) {
+    console.error('Chatbot error:', error);
+    res.status(500).json({ error: 'Failed to get response from AI.' });
+  }
+});
+
 // Serve static frontend files in production
 const frontendDistPath = path.join(__dirname, '../dist');
 app.use(express.static(frontendDistPath));
 
-app.get('*', (req, res) => {
+app.use((req, res) => {
   res.sendFile(path.join(frontendDistPath, 'index.html'));
 });
 

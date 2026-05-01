@@ -109,7 +109,12 @@ const NebulaParticles = ({ data }: { data: { color: string }[] }) => {
   const { positions, colors } = useMemo(() => {
     const pos = new Float32Array(count * 3);
     const col = new Float32Array(count * 3);
-    const hexColors = data.map(d => new THREE.Color(hslToHex(d.color)));
+    let hexColors = data.map(d => new THREE.Color(hslToHex(d.color)));
+    
+    // Fallback if data is empty
+    if (hexColors.length === 0) {
+      hexColors = [new THREE.Color('#00C896')];
+    }
 
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;

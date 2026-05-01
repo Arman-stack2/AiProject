@@ -37,34 +37,9 @@ const AIAdvisor = () => {
   const totalSpent = budgets.reduce((s, b) => s + b.spent, 0);
   const overBudget = budgets.filter(b => b.spent > b.limit);
 
-  const generateResponse = (userMessage: string): string => {
-    const msg = userMessage.toLowerCase();
+  const totalBudget = budgets.reduce((s, b) => s + b.limit, 0);
 
-    if (msg.includes('save') || msg.includes('saving')) {
-      const savings = monthlyIncome - totalSpent;
-      return `Based on your current spending of ${formatCurrency(totalSpent)} against income of ${formatCurrency(monthlyIncome)}, you're saving ${formatCurrency(savings)} this month (${Math.round((savings / monthlyIncome) * 100)}%).\n\n**Here's a 3-step plan:**\n1. 🍕 Cut dining out by 30% — switch 2 Swiggy orders/week to home cooking (saves ~₹1,500/month)\n2. 🚗 Use public transport twice a week instead of cabs (saves ~₹800/month)\n3. 📱 Review subscriptions — cancel unused ones\n\n💡 **Pro tip:** Try the 48-hour rule — wait 48 hours before any purchase over ₹1,000.`;
-    }
-
-    if (msg.includes('food') || msg.includes('eating')) {
-      const foodBudget = budgets.find(b => b.name === 'Food');
-      if (foodBudget) {
-        const percent = Math.round((foodBudget.spent / foodBudget.limit) * 100);
-        return `Your food spending is at **${percent}%** of your ${formatCurrency(foodBudget.limit)} budget (${formatCurrency(foodBudget.spent)} spent).\n\n${percent > 80 ? '⚠️ **You\'re close to your limit!**\n\n' : ''}**Suggestions:**\n- Meal prep on Sundays — saves ₹200-300/week\n- Set a daily food budget of ${formatCurrency(Math.round(foodBudget.limit / 30))}\n- Use Swiggy/Zomato offers strategically — don't order just because of discounts`;
-      }
-    }
-
-    if (msg.includes('predict') || msg.includes('next month')) {
-      return `Based on your spending patterns, here's my **prediction for next month:**\n\n📊 **Estimated Total: ${formatCurrency(Math.round(totalSpent * 1.05))}**\n\n- Food: ${formatCurrency(Math.round((budgets.find(b => b.name === 'Food')?.spent || 0) * 1.1))} (trending up)\n- Transport: ${formatCurrency(budgets.find(b => b.name === 'Transport')?.spent || 0)} (stable)\n- Entertainment: ${formatCurrency(budgets.find(b => b.name === 'Entertainment')?.spent || 0)} (stable)\n\n⚡ **Watch out:** Your weekend spending tends to be 2x weekday average. Planning ahead helps!`;
-    }
-
-    if (msg.includes('plan') || msg.includes('goal') || msg.includes('50000') || msg.includes('50,000')) {
-      return `**Savings Plan: ₹50,000 in 6 months** 🎯\n\nYou need to save **₹8,333/month**. Currently saving ${formatCurrency(monthlyIncome - totalSpent)}/month.\n\n**Action Plan:**\n1. **Month 1-2:** Cut discretionary spending by 20% (₹${Math.round(totalSpent * 0.2).toLocaleString('en-IN')} saved)\n2. **Month 3-4:** Negotiate bills (internet, phone) — potential ₹500-1000/month savings\n3. **Month 5-6:** Sell unused items, take up a side gig\n\n📌 **Automate:** Set up a recurring SIP of ₹8,333 on salary day to a liquid fund.\n\n${monthlyIncome - totalSpent >= 8333 ? '✅ You\'re already on track!' : '⚠️ You need to cut ₹' + Math.round(8333 - (monthlyIncome - totalSpent)).toLocaleString('en-IN') + ' more per month.'}`;
-    }
-
-    return `Great question! Here's what I see in your finances:\n\n- Monthly Income: ${formatCurrency(monthlyIncome)}\n- Spent so far: ${formatCurrency(totalSpent)}\n- Savings: ${formatCurrency(monthlyIncome - totalSpent)}\n${overBudget.length > 0 ? `- ⚠️ Over budget in: ${overBudget.map(b => b.name).join(', ')}` : '- ✅ All categories within budget'}\n\nWould you like me to:\n1. Create a detailed savings plan?\n2. Analyze your spending patterns?\n3. Suggest budget adjustments?`;
-  };
-
-  const handleSend = (text?: string) => {
+  const handleSend = async (text?: string) => {
     const message = text || input.trim();
     if (!message) return;
 
@@ -73,11 +48,32 @@ const AIAdvisor = () => {
     setInput('');
     setIsTyping(true);
 
-    setTimeout(() => {
-      const response = generateResponse(message);
-      setMessages(prev => [...prev, { id: crypto.randomUUID(), role: 'assistant', content: response }]);
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message,
+          context: {
+            monthlyIncome,
+            totalSpent,
+            totalBudget
+          }
+        })
+      });
+      
+      const data = await response.json();
+      
+      if (data.error) {
+        setMessages(prev => [...prev, { id: crypto.randomUUID(), role: 'assistant', content: `❌ Error: ${data.error}` }]);
+      } else {
+        setMessages(prev => [...prev, { id: crypto.randomUUID(), role: 'assistant', content: data.reply }]);
+      }
+    } catch (error) {
+      setMessages(prev => [...prev, { id: crypto.randomUUID(), role: 'assistant', content: '❌ Failed to connect to the AI advisor. Please try again later.' }]);
+    } finally {
       setIsTyping(false);
-    }, 1000 + Math.random() * 1000);
+    }
   };
 
   return (

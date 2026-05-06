@@ -92,7 +92,13 @@ app.post('/api/chat', async (req, res) => {
     }
 
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+    const model = genAI.getGenerativeModel({ 
+      model: "gemini-2.5-flash",
+      generationConfig: {
+        temperature: 0.7, // Balances creativity with factual responses for financial advice
+        topP: 0.8,        // Nucleus sampling for safer, more focused outputs
+      }
+    });
 
     const prompt = `
 You are a helpful, friendly, and expert financial AI Budget Advisor.
